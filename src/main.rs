@@ -22,7 +22,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             save(&cfg)?;
             println!("service '{}' added", args[1]);
         }
-        "list" => { for svc in load().list_services() { println!("{}: {} ({}): {}:{} {}", svc.id, svc.name, svc.service_type, svc.host, svc.port); } }
+        "list" => { for svc in load().list_services() { println!("{}: {} ({}): {}:{}", svc.id, svc.name, svc.service_type, svc.host, svc.port); } }
         "remove" => {
             if args.len() != 2 { return Err("usage: sigmaos-service-discovery remove <id>".into()); }
             let mut cfg = load();
