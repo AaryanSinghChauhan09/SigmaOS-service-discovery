@@ -1,0 +1,12 @@
+[component]
+name = "sigmaos-service-discovery"
+kind = "component"
+version = "0.1.0"
+license = "GPL-3.0-or-later"
+id = "sigmaos-service-discovery"
+description = "Service discovery (mDNS/zeroconf) for SigmaOS."
+
+[component.metadata]
+category = "sigmaos"
+branch = "main"
+docs = "github-wiki"
