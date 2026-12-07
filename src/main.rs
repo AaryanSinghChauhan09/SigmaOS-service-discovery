@@ -45,7 +45,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 process::exit(1);
             }
             let name = &args[2];
-            let service_type = ServiceType::from_str(&args[3]);
+            let service_type = ServiceType::parse(&args[3]);
             let host = &args[4];
             let port: u16 = args[5].parse().unwrap_or(0);
             let service = Service::new(name.clone(), service_type, host.clone(), port);
@@ -90,7 +90,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 eprintln!("Usage: {} list-by-type <type>", args[0]);
                 process::exit(1);
             }
-            let service_type = ServiceType::from_str(&args[2]);
+            let service_type = ServiceType::parse(&args[2]);
             let services = manager.list_services_by_type(&service_type);
             println!("Services of type {}:", service_type.as_str());
             for service in services {
@@ -152,7 +152,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 eprintln!("Usage: {} list-discovered-by-type <type>", args[0]);
                 process::exit(1);
             }
-            let service_type = ServiceType::from_str(&args[2]);
+            let service_type = ServiceType::parse(&args[2]);
             let discovered = manager.list_discovered_services_by_type(&service_type);
             println!("Discovered services of type {}:", service_type.as_str());
             for service in discovered {

@@ -54,7 +54,7 @@ impl ServiceType {
     }
 
     /// Parses a service type from string.
-    pub fn from_str(s: &str) -> Self {
+    pub fn parse(s: &str) -> Self {
         match s {
             "_http._tcp" => ServiceType::Http,
             "_https._tcp" => ServiceType::Https,
@@ -483,11 +483,11 @@ mod tests {
 
     #[test]
     fn test_service_type_parsing() {
-        assert_eq!(ServiceType::from_str("_http._tcp"), ServiceType::Http);
-        assert_eq!(ServiceType::from_str("_https._tcp"), ServiceType::Https);
-        assert_eq!(ServiceType::from_str("_ipp._tcp"), ServiceType::Printer);
+        assert_eq!(ServiceType::parse("_http._tcp"), ServiceType::Http);
+        assert_eq!(ServiceType::parse("_https._tcp"), ServiceType::Https);
+        assert_eq!(ServiceType::parse("_ipp._tcp"), ServiceType::Printer);
         assert_eq!(
-            ServiceType::from_str("_custom._tcp"),
+            ServiceType::parse("_custom._tcp"),
             ServiceType::Custom("_custom._tcp".to_string())
         );
     }
