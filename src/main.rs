@@ -1,4 +1,4 @@
-use sigmaos_service_discovery::{ServiceDiscoveryManager, Service, ServiceType};
+use sigmaos_service_discovery::{Service, ServiceDiscoveryManager, ServiceType};
 use std::path::PathBuf;
 use std::process;
 
@@ -73,8 +73,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let services = manager.list_services();
             println!("Registered Services:");
             for service in services {
-                println!("  {}: {} ({:?}) - {}:{} - {:?}",
-                    service.id, service.name, service.service_type, service.host, service.port, service.status);
+                println!(
+                    "  {}: {} ({:?}) - {}:{} - {:?}",
+                    service.id,
+                    service.name,
+                    service.service_type,
+                    service.host,
+                    service.port,
+                    service.status
+                );
             }
             Ok(())
         }
@@ -87,8 +94,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let services = manager.list_services_by_type(&service_type);
             println!("Services of type {}:", service_type.as_str());
             for service in services {
-                println!("  {}: {} - {}:{} - {:?}",
-                    service.id, service.name, service.host, service.port, service.status);
+                println!(
+                    "  {}: {} - {}:{} - {:?}",
+                    service.id, service.name, service.host, service.port, service.status
+                );
             }
             Ok(())
         }
@@ -96,8 +105,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let services = manager.list_online_services();
             println!("Online Services:");
             for service in services {
-                println!("  {}: {} ({:?}) - {}:{}",
-                    service.id, service.name, service.service_type, service.host, service.port);
+                println!(
+                    "  {}: {} ({:?}) - {}:{}",
+                    service.id, service.name, service.service_type, service.host, service.port
+                );
             }
             Ok(())
         }
@@ -106,9 +117,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             manager.save()?;
             println!("Discovered {} services:", discovered.len());
             for service in discovered {
-                println!("  {}: {} ({:?}) - {}:{}",
-                    service.service.id, service.service.name, service.service.service_type,
-                    service.service.host, service.service.port);
+                println!(
+                    "  {}: {} ({:?}) - {}:{}",
+                    service.service.id,
+                    service.service.name,
+                    service.service.service_type,
+                    service.service.host,
+                    service.service.port
+                );
             }
             Ok(())
         }
@@ -116,9 +132,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let discovered = manager.list_discovered_services();
             println!("Discovered Services:");
             for service in discovered {
-                println!("  {}: {} ({:?}) - {}:{} - from {}",
-                    service.service.id, service.service.name, service.service.service_type,
-                    service.service.host, service.service.port, service.source_ip.map(|ip| ip.to_string()).unwrap_or_else(|| "unknown".to_string()));
+                println!(
+                    "  {}: {} ({:?}) - {}:{} - from {}",
+                    service.service.id,
+                    service.service.name,
+                    service.service.service_type,
+                    service.service.host,
+                    service.service.port,
+                    service
+                        .source_ip
+                        .map(|ip| ip.to_string())
+                        .unwrap_or_else(|| "unknown".to_string())
+                );
             }
             Ok(())
         }
@@ -131,8 +156,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let discovered = manager.list_discovered_services_by_type(&service_type);
             println!("Discovered services of type {}:", service_type.as_str());
             for service in discovered {
-                println!("  {}: {} - {}:{}",
-                    service.service.id, service.service.name, service.service.host, service.service.port);
+                println!(
+                    "  {}: {} - {}:{}",
+                    service.service.id,
+                    service.service.name,
+                    service.service.host,
+                    service.service.port
+                );
             }
             Ok(())
         }
@@ -184,7 +214,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("  mDNS: {}", manager.is_mdns_enabled());
             println!("  Broadcast: {}", manager.is_broadcast_enabled());
             println!("  Registered services: {}", manager.list_services().len());
-            println!("  Discovered services: {}", manager.list_discovered_services().len());
+            println!(
+                "  Discovered services: {}",
+                manager.list_discovered_services().len()
+            );
             Ok(())
         }
         _ => {

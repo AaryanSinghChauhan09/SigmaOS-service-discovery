@@ -195,7 +195,12 @@ impl Service {
             ServiceType::Https => format!("https://{}:{}", self.host, self.port),
             ServiceType::Ftp => format!("ftp://{}:{}", self.host, self.port),
             ServiceType::Ssh => format!("ssh://{}:{}", self.host, self.port),
-            _ => format!("{}://{}:{}", self.service_type.as_str(), self.host, self.port),
+            _ => format!(
+                "{}://{}:{}",
+                self.service_type.as_str(),
+                self.host,
+                self.port
+            ),
         }
     }
 }
@@ -295,10 +300,7 @@ impl ServiceDiscoveryManager {
             ServiceDiscoveryState::new()
         };
 
-        Ok(Self {
-            state,
-            state_path,
-        })
+        Ok(Self { state, state_path })
     }
 
     /// Saves the current state.
@@ -411,7 +413,10 @@ impl ServiceDiscoveryManager {
     }
 
     /// Lists discovered services by type.
-    pub fn list_discovered_services_by_type(&self, service_type: &ServiceType) -> Vec<&DiscoveredService> {
+    pub fn list_discovered_services_by_type(
+        &self,
+        service_type: &ServiceType,
+    ) -> Vec<&DiscoveredService> {
         self.state
             .discovered_services
             .values()
@@ -481,7 +486,10 @@ mod tests {
         assert_eq!(ServiceType::from_str("_http._tcp"), ServiceType::Http);
         assert_eq!(ServiceType::from_str("_https._tcp"), ServiceType::Https);
         assert_eq!(ServiceType::from_str("_ipp._tcp"), ServiceType::Printer);
-        assert_eq!(ServiceType::from_str("_custom._tcp"), ServiceType::Custom("_custom._tcp".to_string()));
+        assert_eq!(
+            ServiceType::from_str("_custom._tcp"),
+            ServiceType::Custom("_custom._tcp".to_string())
+        );
     }
 
     #[test]
@@ -605,18 +613,22 @@ mod tests {
         let state_path = temp_dir.path().join("discovery.json");
         let mut manager = ServiceDiscoveryManager::new(state_path).unwrap();
 
-        manager.register_service(Service::new(
-            "Web Server".to_string(),
-            ServiceType::Http,
-            "webserver.local".to_string(),
-            80,
-        )).unwrap();
-        manager.register_service(Service::new(
-            "Printer".to_string(),
-            ServiceType::Printer,
-            "printer.local".to_string(),
-            631,
-        )).unwrap();
+        manager
+            .register_service(Service::new(
+                "Web Server".to_string(),
+                ServiceType::Http,
+                "webserver.local".to_string(),
+                80,
+            ))
+            .unwrap();
+        manager
+            .register_service(Service::new(
+                "Printer".to_string(),
+                ServiceType::Printer,
+                "printer.local".to_string(),
+                631,
+            ))
+            .unwrap();
 
         let http_services = manager.list_services_by_type(&ServiceType::Http);
         assert_eq!(http_services.len(), 1);
