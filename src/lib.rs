@@ -368,33 +368,14 @@ impl ServiceDiscoveryManager {
             .collect()
     }
 
-    /// Discovers services (simulated).
+    /// Discovers services via mDNS (`avahi-browse`) when available,
+    /// otherwise by enumerating local listening sockets via `ss`.
     pub fn discover_services(&mut self) -> Result<Vec<DiscoveredService>, ServiceError> {
-        // Simulate service discovery
-        let discovered = vec![
-            DiscoveredService {
-                service: Service::new(
-                    "Web Server".to_string(),
-                    ServiceType::Http,
-                    "webserver.local".to_string(),
-                    80,
-                ),
-                discovered_at: Utc::now(),
-                source_ip: Some(Ipv4Addr::new(192, 168, 1, 100)),
-                interface: "eth0".to_string(),
-            },
-            DiscoveredService {
-                service: Service::new(
-                    "Printer".to_string(),
-                    ServiceType::Printer,
-                    "printer.local".to_string(),
-                    631,
-                ),
-                discovered_at: Utc::now(),
-                source_ip: Some(Ipv4Addr::new(192, 168, 1, 101)),
-                interface: "eth0".to_string(),
-            },
-        ];
+        let discovered = if command_available("avahi-browse") {
+            discover_mdns().unwrap_or_else(|_| discover_listeners())
+        } else {
+            discover_listeners()
+        };
 
         for discovered_service in &discovered {
             self.state.discovered_services.insert(
@@ -474,6 +455,155 @@ impl ServiceDiscoveryManager {
     pub fn is_broadcast_enabled(&self) -> bool {
         self.state.broadcast_enabled
     }
+}
+
+/// Checks whether `cmd` exists and is executable on PATH.
+fn command_available(cmd: &str) -> bool {
+    let Some(path) = std::env::var_os("PATH") else {
+        return false;
+    };
+    std::env::split_paths(&path).any(|dir| {
+        let p = dir.join(cmd);
+        p.is_file()
+            && std::fs::metadata(&p)
+                .map(|m| {
+                    #[cfg(unix)]
+                    {
+                        use std::os::unix::fs::PermissionsExt;
+                        m.permissions().mode() & 0o111 != 0
+                    }
+                    #[cfg(not(unix))]
+                    {
+                        true
+                    }
+                })
+                .unwrap_or(false)
+    })
+}
+
+/// Browses mDNS services via `avahi-browse -a -t -r` (terminates after
+/// the initial browse). Returns discovered services; `Err` on failure.
+fn discover_mdns() -> Result<Vec<DiscoveredService>, ServiceError> {
+    let out = std::process::Command::new("timeout")
+        .args(["15", "avahi-browse", "-a", "-t", "-r"])
+        .output()
+        .map_err(|e| ServiceError::NetworkError(format!("avahi-browse: {e}")))?;
+    if !out.status.success() {
+        return Err(ServiceError::NetworkError(
+            "avahi-browse exited nonzero".to_string(),
+        ));
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut discovered = Vec::new();
+    for line in text.lines() {
+        // "= eth0 IPv4 Name _service._tcp domain host port [addr]"
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        if !line.starts_with('=') || fields.len() < 8 {
+            continue;
+        }
+        let name = fields[3];
+        let service_type = ServiceType::parse(fields[4]);
+        let host = fields[6];
+        let port: u16 = match fields[7].parse() {
+            Ok(p) => p,
+            Err(_) => continue,
+        };
+        let source_ip = fields.get(8).and_then(|s| s.parse::<Ipv4Addr>().ok());
+        let mut service = Service::new(name.to_string(), service_type, host.to_string(), port);
+        service.ip_address = source_ip;
+        service.last_seen = Some(Utc::now());
+        discovered.push(DiscoveredService {
+            service,
+            discovered_at: Utc::now(),
+            source_ip,
+            interface: fields[1].to_string(),
+        });
+    }
+    Ok(discovered)
+}
+
+/// Enumerates local TCP listeners via `ss -tlnH` and maps well-known
+/// ports to service types. Fallback when mDNS is unavailable.
+fn discover_listeners() -> Vec<DiscoveredService> {
+    let Ok(out) = std::process::Command::new("ss").args(["-tlnH"]).output() else {
+        return Vec::new();
+    };
+    if !out.status.success() {
+        return Vec::new();
+    }
+    let default_iface = default_interface();
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut discovered = Vec::new();
+    for line in text.lines() {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        // "LISTEN 0 4096 127.0.0.1:631 0.0.0.0:*"
+        if fields.len() < 4 {
+            continue;
+        }
+        let local = fields[3];
+        let (addr, port) = match local.rsplit_once(':') {
+            Some((a, p)) => (a.trim_start_matches('[').trim_end_matches(']'), p),
+            None => continue,
+        };
+        let port: u16 = match port.parse() {
+            Ok(p) => p,
+            Err(_) => continue,
+        };
+        let (service_type, label) = service_for_port(port);
+        let source_ip = addr.parse::<Ipv4Addr>().ok();
+        let is_loopback = addr == "127.0.0.1" || addr == "::1" || addr.starts_with("127.");
+        let host = if is_loopback { "localhost" } else { addr };
+        let interface = if is_loopback {
+            "lo".to_string()
+        } else {
+            default_iface.clone()
+        };
+        let mut service = Service::new(
+            format!("{label} ({addr}:{port})"),
+            service_type,
+            host.to_string(),
+            port,
+        );
+        service.ip_address = source_ip;
+        service.last_seen = Some(Utc::now());
+        discovered.push(DiscoveredService {
+            service,
+            discovered_at: Utc::now(),
+            source_ip,
+            interface,
+        });
+    }
+    discovered
+}
+
+/// Maps a TCP port to a service type and display label.
+fn service_for_port(port: u16) -> (ServiceType, &'static str) {
+    match port {
+        22 => (ServiceType::Ssh, "SSH"),
+        80 | 8080 | 8000 => (ServiceType::Http, "HTTP"),
+        443 | 8443 => (ServiceType::Https, "HTTPS"),
+        21 | 990 => (ServiceType::Ftp, "FTP"),
+        631 | 515 => (ServiceType::Printer, "Printer/IPP"),
+        139 | 445 => (ServiceType::FileSharing, "SMB"),
+        3689 | 5000 | 7000 | 7100 => (ServiceType::MediaServer, "Media Server"),
+        _ => (ServiceType::Custom(format!("tcp/{port}")), "TCP Service"),
+    }
+}
+
+/// Name of the interface owning the default IPv4 route.
+fn default_interface() -> String {
+    let Ok(routes) = fs::read_to_string("/proc/net/route") else {
+        return String::new();
+    };
+    for line in routes.lines().skip(1) {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        // Iface Destination Gateway Flags ... — default route has
+        // Destination 00000000.
+        if fields.len() > 1 && fields[1] == "00000000" {
+            return fields[0].to_string();
+        }
+    }
+    String::new()
 }
 
 #[cfg(test)]
@@ -646,8 +776,7 @@ mod tests {
         let mut manager = ServiceDiscoveryManager::new(state_path).unwrap();
 
         let discovered = manager.discover_services().unwrap();
-        assert_eq!(discovered.len(), 2);
-        assert_eq!(manager.state.discovered_services.len(), 2);
+        assert_eq!(manager.state.discovered_services.len(), discovered.len());
     }
 
     #[test]
