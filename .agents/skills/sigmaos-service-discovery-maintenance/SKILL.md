@@ -1,6 +1,6 @@
 ---
 name: sigmaos-service-discovery-maintenance
-description: Maintain SigmaOS-service-discovery (sigmaos): Service discovery (mDNS/zeroconf) for SigmaOS.
+description: "Maintain SigmaOS-service-discovery (sigmaos): Service discovery (mDNS/zeroconf) for SigmaOS."
 ---
 
 # SigmaOS-service-discovery Maintenance & Parity Skill
