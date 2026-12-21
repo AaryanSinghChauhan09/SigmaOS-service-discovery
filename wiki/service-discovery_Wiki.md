@@ -1,6 +1,6 @@
 # SigmaOS-service-discovery Component Wiki
 
-Service discovery (mDNS/zeroconf) for SigmaOS.
+Service discovery (mDNS/zeroconf) for SigmaOS
 
 ## Overview
 
