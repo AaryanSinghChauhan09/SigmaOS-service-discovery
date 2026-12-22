@@ -6,7 +6,7 @@ Service discovery (mDNS/zeroconf) for SigmaOS
 
 SigmaOS-service-discovery is a SigmaOS component. **Kind:** component · **Category:** sigmaos
 
-**Provides:** (none declared)
+**Provides:** `sigmaos-service-discovery`
 
 **Depends on:** (none)
 
