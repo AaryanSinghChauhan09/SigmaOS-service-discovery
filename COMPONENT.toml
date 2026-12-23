@@ -16,4 +16,4 @@ provides = ["sigmaos-service-discovery"]
 depends_on = []
 
 [maturity]
-status = "implemented"
+status = "Implemented"
