@@ -5,6 +5,7 @@
 - **Language:** Rust · **Maturity:** implemented
 - **Implementation:** Rust crate — 2 source file(s), ~1036 non-empty LOC
 - **Tests:** none detected
+- **Provides:** `sigmaos-service-discovery`
 
 ## CLI
 
