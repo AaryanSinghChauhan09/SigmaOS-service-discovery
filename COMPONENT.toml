@@ -2,6 +2,7 @@
 name = "SigmaOS-service-discovery"
 kind = "component"
 version = "0.1.0"
+language = "rust"
 license = "GPL-3.0-or-later"
 id = "sigmaos-service-discovery"
 description = "Service discovery (mDNS/zeroconf) for SigmaOS."
@@ -17,3 +18,4 @@ depends_on = []
 
 [maturity]
 status = "Implemented"
+test_evidence = "component-ci workflow runs fmt/clippy/build/test"
